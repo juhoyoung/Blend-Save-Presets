@@ -1,0 +1,17 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Blender and editor files
+*.blend1
+*.blend2
+*.blend@
+.idea/
+.vscode/
+
+# Built extension packages
+*.zip
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+schema_version = "1.0.0"
+
+id = "blend_save_presets"
+version = "1.1.0"
+name = "Blend Save Presets"
+tagline = "Save blend copies to up to five configured destinations"
+maintainer = "hoyoung"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Create destination folders and save blend file copies"
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.zip",
+  "smoke_test.py",
+]

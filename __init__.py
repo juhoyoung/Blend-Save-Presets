@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Blend Save Presets",
     "author": "hoyoung",
-    "version": (1, 1, 0),
+    "version": (1, 1, 1),
     "blender": (4, 2, 0),
     "location": "Properties > Output > Blend Save Presets",
     "description": "Save blend file copies using up to five destination presets",
@@ -162,6 +162,7 @@ class BLENDSAVE_PT_output_panel(Panel):
     bl_space_type = "PROPERTIES"
     bl_region_type = "WINDOW"
     bl_context = "output"
+    bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
         try:
@@ -200,6 +201,7 @@ class BLENDSAVE_PT_sidebar_panel(Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Blend Save"
+    bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
         layout = self.layout

@@ -13,6 +13,7 @@
 - 최대 5개의 독립적인 저장 프리셋
 - 프리셋별 Blend 저장 폴더 및 파일명 설정
 - 프리셋별 Render Output 경로 선택 적용
+- 프리셋별 씬 프레임 범위(Start/End) 선택 적용
 - 우클릭으로 추가한 프로퍼티를 Input마다 다른 값으로 저장 (Saved Properties)
 - 현재 열린 원본 파일의 위치를 변경하지 않는 복사본 저장
 - Output Properties에서 설정 및 저장
@@ -32,7 +33,10 @@
 2. 사용할 Input에 `Blend Folder`와 `File Name`을 입력합니다.
 3. 복사본에 별도 출력 경로를 저장하려면 `Apply Render Output`을 켜고
    `Render Output`을 입력합니다.
-4. 해당 Input 아래의 `Save Input N` 버튼을 누릅니다.
+4. 복사본에 다른 프레임 범위를 저장하려면 `Apply Frame Range`를 켜고 `Start`/`End`를
+   입력합니다. 스포이트 버튼은 현재 씬의 프레임 범위를 그대로 가져옵니다.
+   끄면 현재 씬의 프레임 범위를 그대로 따라갑니다.
+5. 해당 Input 아래의 `Save Input N` 버튼을 누릅니다.
 
 빠른 저장 버튼은 `3D Viewport > N 패널 > Blend Save` 탭에서도 사용할 수 있습니다.
 N 패널에는 Input 1~5의 저장 버튼만 표시됩니다.
@@ -46,6 +50,9 @@ N 패널에는 Input 1~5의 저장 버튼만 표시됩니다.
 - 현재 열린 원본 파일의 경로는 변경하지 않습니다.
 - 현재 씬의 Render Output은 저장 후 기존 값으로 복구됩니다.
 - `Apply Render Output`을 활성화한 경우에만 복사본에 지정 경로가 저장됩니다.
+- `Apply Frame Range`를 활성화한 경우에만 복사본에 지정 프레임 범위가 저장되며,
+  현재 씬의 프레임 범위는 저장 후 기존 값으로 복구됩니다. End가 Start보다 작으면
+  저장하지 않고 오류를 표시합니다.
 
 ## Saved Properties (프로퍼티 오버라이드)
 
@@ -88,7 +95,7 @@ Blender의 `Auto-Save Preferences`가 비활성화되어 있다면 설정 후
 ```
 
 스모크 테스트는 두 개의 단일 저장 호출, 복사본 생성, 현재 파일 경로 유지, Render
-Output 복구, 프로퍼티 오버라이드의 적용·복구·건너뛰기 및 저장된 복사본의 값을 확인합니다.
+Output·프레임 범위 복구, 프로퍼티 오버라이드의 적용·복구·건너뛰기 및 저장된 복사본의 값을 확인합니다.
 
 ## 라이선스
 

@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Blend Save Presets",
     "author": "hoyoung",
-    "version": (1, 2, 0),
+    "version": (1, 3, 0),
     "blender": (4, 2, 0),
     "location": "Properties > Output > Blend Save Presets",
     "description": "Save blend file copies using up to five destination presets",
@@ -141,6 +141,26 @@ class BLENDSAVE_PG_preset(PropertyGroup):
         subtype="FILE_PATH",
         default="",
     )
+    apply_frame_range: BoolProperty(
+        name="Apply Frame Range",
+        description=(
+            "Store this frame range in the saved blend copy; when off, the "
+            "current scene's frame range is kept"
+        ),
+        default=False,
+    )
+    frame_start: IntProperty(
+        name="Start",
+        description="First frame stored in the saved copy",
+        min=0,
+        default=1,
+    )
+    frame_end: IntProperty(
+        name="End",
+        description="Last frame stored in the saved copy",
+        min=0,
+        default=250,
+    )
 
 
 class BLENDSAVE_PG_settings(PropertyGroup):
@@ -205,7 +225,21 @@ def resolve_preset(index, preset):
             raise ValueError(f"Input {index}: Render Output is empty")
         render_output = bpy.path.abspath(preset.render_output)
 
-    return destination, render_output
+    frame_range = None
+    if preset.apply_frame_range:
+        if preset.frame_end < preset.frame_start:
+            raise ValueError(f"Input {index}: Frame End is before Frame Start")
+        frame_range = (preset.frame_start, preset.frame_end)
+
+    return destination, render_output, frame_range
+
+
+def set_frame_range(scene, frame_start, frame_end):
+    # Blender pushes the other end when start > end (or end < start), so set
+    # start, then end, then start again to land on the exact range.
+    scene.frame_start = frame_start
+    scene.frame_end = frame_end
+    scene.frame_start = frame_start
 
 
 # ---------------------------------------------------------------------------
@@ -520,13 +554,16 @@ class BLENDSAVE_OT_run(Operator):
 
         preset = getattr(settings, f"preset_{self.preset_index}")
         try:
-            destination, render_output = resolve_preset(self.preset_index, preset)
+            destination, render_output, frame_range = resolve_preset(
+                self.preset_index, preset
+            )
         except ValueError as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
 
         scene = context.scene
         original_render_output = scene.render.filepath
+        original_frame_range = (scene.frame_start, scene.frame_end)
         restore = []
         skipped = []
         restore_failed = []
@@ -536,6 +573,8 @@ class BLENDSAVE_OT_run(Operator):
             scene.render.filepath = (
                 render_output if render_output is not None else original_render_output
             )
+            if frame_range is not None:
+                set_frame_range(scene, *frame_range)
             restore, skipped = apply_overrides(settings, self.preset_index)
             result = bpy.ops.wm.save_as_mainfile(
                 filepath=str(destination),
@@ -551,6 +590,8 @@ class BLENDSAVE_OT_run(Operator):
             return {"CANCELLED"}
         finally:
             restore_failed = restore_overrides(restore)
+            if (scene.frame_start, scene.frame_end) != original_frame_range:
+                set_frame_range(scene, *original_frame_range)
             scene.render.filepath = original_render_output
 
         for message in skipped:
@@ -684,6 +725,23 @@ class BLENDSAVE_OT_clear_overrides(Operator):
     def execute(self, context):
         settings = get_settings(context)
         settings.overrides.clear()
+        mark_preferences_dirty(context)
+        return {"FINISHED"}
+
+
+class BLENDSAVE_OT_capture_frame_range(Operator):
+    bl_idname = "wm.blend_save_presets_capture_frame_range"
+    bl_label = "Use Scene Frame Range"
+    bl_description = "Copy the current scene's frame range into this input"
+    bl_options = {"REGISTER", "INTERNAL"}
+
+    preset_index: IntProperty(min=1, max=PRESET_COUNT, default=1, options={"HIDDEN"})
+
+    def execute(self, context):
+        settings = get_settings(context)
+        preset = getattr(settings, f"preset_{self.preset_index}")
+        preset.frame_start = context.scene.frame_start
+        preset.frame_end = context.scene.frame_end
         mark_preferences_dirty(context)
         return {"FINISHED"}
 
@@ -829,6 +887,16 @@ def draw_preset_settings(layout, settings):
         render_row.active = preset.apply_render_output
         render_row.prop(preset, "render_output")
 
+        column.prop(preset, "apply_frame_range")
+        frame_row = column.row(align=True)
+        frame_row.active = preset.apply_frame_range
+        frame_row.prop(preset, "frame_start")
+        frame_row.prop(preset, "frame_end")
+        operator = frame_row.operator(
+            BLENDSAVE_OT_capture_frame_range.bl_idname, text="", icon="EYEDROPPER"
+        )
+        operator.preset_index = index
+
         if settings.overrides:
             properties = box.column(align=True)
             properties.label(text="Properties")
@@ -878,6 +946,7 @@ classes = (
     BLENDSAVE_OT_add_override,
     BLENDSAVE_OT_remove_override,
     BLENDSAVE_OT_clear_overrides,
+    BLENDSAVE_OT_capture_frame_range,
     BLENDSAVE_OT_capture_override,
     BLENDSAVE_PT_output_panel,
     BLENDSAVE_PT_sidebar_panel,
